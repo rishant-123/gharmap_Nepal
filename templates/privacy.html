@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy - GharMap Nepal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <h1>GharMap Nepal</h1>
+    <nav>
+      <a href="/login">Log in</a>
+      <a href="/signup">Create account</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Privacy Policy</h2>
+      <p class="muted">Last updated: 5 December 2026</p>
+
+      <h3>1. Who we are</h3>
+      <p>GharMap Nepal is a demo project made by <strong>{{ operator_name }}</strong>. If you have a question about your information, write to <strong>{{ contact_email }}</strong>.</p>
+
+      <h3>2. What GharMap does</h3>
+      <p>GharMap gives a house a unique ID and saves its map location. The owner can share a private link, so a delivery person can find the house.</p>
+
+      <h3>3. What information we keep</h3>
+      <ul>
+        <li><strong>Your account:</strong> your name, your email address, your phone number (optional) and your password. The password is kept only as a scrambled code, so we cannot read it.</li>
+        <li><strong>Your house:</strong> locality, ward number, house number, street name (optional), nearby landmark (optional), the exact map location (latitude and longitude), how you chose it (GPS, map click or moved marker), whether you confirmed the entrance, and the date you registered.</li>
+        <li><strong>Your link settings:</strong> the private link code, and whether the link is on, stopped, or has an expiry date.</li>
+        <li><strong>A login cookie:</strong> a small cookie keeps you logged in. We do not use advertising or tracking cookies.</li>
+      </ul>
+
+      <h3>4. Why we keep it</h3>
+      <p>Only to run GharMap: to make your house ID, to show your house to the people you share the link with, and to run your account. We do not sell your information.</p>
+
+      <h3>5. Who can see your exact location</h3>
+      <p>Only people who have your private link can see your house on the map. There is no public map or search list of houses. You can turn a link off, give it an expiry date, or make a new link at any time from your home screen.</p>
+      <p>Please remember that anyone who has your link can see your location and could pass the link on. Share it only with people you trust. The person who runs this demo can also technically see the saved data, and uses it only to run and fix the service.</p>
+
+      <h3>6. Other services your browser uses</h3>
+      <ul>
+        <li>The map pictures come from OpenStreetMap servers. They can see your internet address and which part of the map you look at.</li>
+                <li>If you switch to the <strong>Satellite</strong> view, the satellite pictures come from Esri servers. They can see your internet address and which part of the map you look at. Satellite pictures are not live, and may be months or years old.</li>
+        <li>The <strong>Get Directions</strong> button opens Google Maps with the house location. This happens only when someone presses the button, and Google's own privacy rules then apply.</li>
+      </ul>
+
+      <h3>7. How long we keep it and how to delete it</h3>
+            <p>We keep your information until you delete it. You can delete a house yourself with the <strong>Delete this house</strong> button on your home screen. To delete your whole account, write to {{ contact_email }} and we will remove it as soon as we can.</p>
+
+      <h3>8. Your choices</h3>
+      <ul>
+        <li>Turn off, expire or replace your private link whenever you want.</li>
+        <li>Ask us to correct or delete your information.</li>
+        <li>Use test details instead of your real home location while this is a demo.</li>
+      </ul>
+
+      <h3>9. Keeping information safe</h3>
+      <p>Passwords are scrambled, and you must log in to see or change your houses. No system is perfectly safe, so please keep your password and your links private.</p>
+
+      <h3>10. This is a demo project</h3>
+      <p>GharMap Nepal is a college demo and is still being built. Please do not rely on it for real deliveries yet, and we suggest you use test information.</p>
+
+      <h3>11. Changes</h3>
+      <p>We may change this page. The date at the top shows when it was last updated.</p>
+    </div>
+  </main>
+
+  <footer style="text-align:center; font-size:12px; color:#4a6580; padding:16px;">
+    Demo project by Rishant Jha, Model Multiple College (MMC)
+  </footer>
+</body>
+</html>

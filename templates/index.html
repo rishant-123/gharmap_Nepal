@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a house - GharMap Nepal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Leaflet CSS from the official CDN (makes the map look correct) -->
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+
+  <!-- Leaflet JavaScript from the official CDN (makes the map work) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+
+  <style>
+    #map {
+      height: 400px;
+      width: 100%;
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .step {
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin: 0 0 4px 0;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      background: var(--light);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 14px;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 140px; }
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(31, 94, 168, 0.18);
+    }
+    #message, #form-message { display: none; margin-top: 12px; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    #result { display: none; }
+    @media (max-width: 520px) { #map { height: 340px; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>GharMap Nepal</h1>
+    <nav>
+      <a href="/home">Home</a>
+      <a href="/profile">Profile</a>
+      <a href="/logout">Log out</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h2>Register your house</h2>
+
+    <!-- Step 1: the location -->
+    <div class="card">
+      <p class="step">Step 1</p>
+      <h2>Choose the location</h2>
+      <p>Click on the map where your house entrance is, or press the button to use your current location.</p>
+      <button id="gps-button" type="button" class="btn">Use My Current Location</button>
+
+      <div id="map"></div>
+
+      <div class="chips">
+        <span class="chip">Latitude: <strong id="lat-text">not selected</strong></span>
+        <span class="chip">Longitude: <strong id="lng-text">not selected</strong></span>
+        <span class="chip">Chosen by: <strong id="method-text">not selected</strong></span>
+      </div>
+      <p class="muted">Tip: you can drag the marker to fix its position.</p>
+
+      <div id="message"></div>
+    </div>
+
+    <!-- Step 2 and Step 3: the registration form -->
+    <form id="house-form" class="card" novalidate>
+      <p class="step">Step 2</p>
+      <h2>House details</h2>
+
+      <label for="locality">Locality or tole</label>
+      <input type="text" id="locality" maxlength="80" value="Janakpur">
+
+      <div class="row">
+        <div>
+          <label for="ward">Ward number</label>
+          <input type="number" id="ward" min="1" max="99">
+        </div>
+        <div>
+          <label for="house-number">House number</label>
+          <input type="number" id="house-number" min="1">
+        </div>
+      </div>
+
+      <label for="street">Street name (optional)</label>
+      <input type="text" id="street" maxlength="80">
+
+      <label for="landmark">Nearby landmark (optional)</label>
+      <input type="text" id="landmark" maxlength="80">
+
+      <p class="step" style="margin-top:24px;">Step 3</p>
+      <h2>Confirm and register</h2>
+
+      <label class="check">
+        <input type="checkbox" id="entrance-confirmed">
+        <span>The marker on the map is at my house entrance.</span>
+      </label>
+      
+      <label class="check">
+        <input type="checkbox" id="owner-confirmed">
+        <span>I am the owner, or I am allowed to register this house.</span>
+      </label>
+
+      <button id="submit-button" type="submit" class="btn btn-full">Register My House</button>
+
+      <div id="form-message"></div>
+    </form>
+
+    <!-- This card appears after a successful registration -->
+    <div id="result" class="card">
+      <p class="step">Done</p>
+      <h2>Your house is registered</h2>
+      <p>Your GharMap House ID: <span class="house-id" id="result-house-id"></span></p>
+
+      <label for="result-link">Your private delivery link</label>
+      <div class="link-row">
+        <input type="text" id="result-link" readonly>
+        <button id="copy-button" type="button" class="btn btn-small">Copy Link</button>
+      </div>
+      <p class="muted">Only share this link with the person who needs to find your house.</p>
+      <a href="/home" class="btn btn-secondary btn-full">Go to My home</a>
+    </div>
+  </main>
+
+  <footer style="text-align:center; font-size:12px; color:#4a6580; padding:16px;">
+    Demo project by Rishant Jha, Model Multiple College (MMC)
+    &nbsp;|&nbsp; <a href="/privacy" style="color:#4a6580;">Privacy policy</a>
+  </footer>
+
+  <script>
+    // 1. Create the map and start in Janakpur.
+    //    Zoom buttons (+ and -) are included automatically.
+    //    The mouse wheel zooms the map only after you click on it.
+    var map = L.map("map", { scrollWheelZoom: false }).setView([26.7288, 85.9260], 14);
+
+        // 2. Two background pictures: the normal map and a satellite view.
+    var streetMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    });
+
+    var satelliteMap = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        maxNativeZoom: 18,
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      }
+    );
+
+    // Start with the normal map. The switch (top right) changes the view.
+    streetMap.addTo(map);
+    L.control.layers({ "Map": streetMap, "Satellite": satelliteMap }, null, { position: "topright" }).addTo(map);
+
+    map.on("click", function () { map.scrollWheelZoom.enable(); });
+    map.on("mouseout", function () { map.scrollWheelZoom.disable(); });
+
+    // 3. Variables to remember the marker and how it was chosen.
+    var marker = null;
+    var method = "";
+
+    // Show a message under the map (type is "success" or "error").
+    function showMessage(text, type) {
+      var box = document.getElementById("message");
+      box.textContent = text;
+      box.className = "message " + type;
+      box.style.display = "block";
+    }
+
+    // Show the numbers on the page.
+    function updateText(lat, lng) {
+      document.getElementById("lat-text").textContent = lat.toFixed(6);
+      document.getElementById("lng-text").textContent = lng.toFixed(6);
+      document.getElementById("method-text").textContent = method;
+    }
+
+    // Put the marker on the map (or move it if it already exists).
+    function placeMarker(lat, lng) {
+      if (marker === null) {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        // When the user finishes dragging, save the new position.
+        marker.on("dragend", function () {
+          var pos = marker.getLatLng();
+          method = "manual_correction";
+          updateText(pos.lat, pos.lng);
+          showMessage("Marker moved. Please check that it is at your house entrance.", "success");
+        });
+      } else {
+        marker.setLatLng([lat, lng]);
+      }
+      updateText(lat, lng);
+    }
+
+    // 4. When the user clicks the map, place the marker there.
+    map.on("click", function (event) {
+      method = "map_click";
+      placeMarker(event.latlng.lat, event.latlng.lng);
+      showMessage("Location selected. You can drag the marker to correct it.", "success");
+    });
+
+    // 5. "Use My Current Location" button.
+    document.getElementById("gps-button").addEventListener("click", function () {
+      if (!navigator.geolocation) {
+        showMessage("Your browser cannot find your location. Please click on the map instead.", "error");
+        return;
+      }
+      showMessage("Finding your location... please wait.", "success");
+
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          method = "gps";
+          placeMarker(position.coords.latitude, position.coords.longitude);
+          map.setView([position.coords.latitude, position.coords.longitude], 18);
+          showMessage("Location found. Please drag the marker to your house entrance if needed.", "success");
+        },
+        function (error) {
+          if (error.code === 1) {
+            showMessage("Location permission was blocked. Please allow it, or click on the map instead.", "error");
+          } else if (error.code === 2) {
+            showMessage("Your location is not available now. Please click on the map instead.", "error");
+          } else {
+            showMessage("Finding your location took too long. Please try again or click on the map.", "error");
+          }
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    });
+
+    // ---------- The registration form ----------
+
+    var form = document.getElementById("house-form");
+    var formMessage = document.getElementById("form-message");
+    var submitButton = document.getElementById("submit-button");
+    var resultBox = document.getElementById("result");
+
+    // Show a message next to the Register button.
+    function showFormMessage(text, type) {
+      formMessage.textContent = text;
+      formMessage.className = "message " + type;
+      formMessage.style.display = "block";
+    }
+
+    // When the user presses "Register My House":
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();          // stop the page from reloading
+      resultBox.style.display = "none";
+
+      // Check 1: a marker must be on the map.
+      if (marker === null) {
+        showFormMessage("Please click on the map or use your current location first.", "error");
+        return;
+      }
+
+      // Check 2: the details must be filled in correctly.
+      var locality = document.getElementById("locality").value.trim();
+      var ward = parseInt(document.getElementById("ward").value, 10);
+      var houseNumber = parseInt(document.getElementById("house-number").value, 10);
+
+      if (locality === "") {
+        showFormMessage("Please enter your locality or tole.", "error");
+        return;
+      }
+      if (isNaN(ward) || ward < 1 || ward > 99) {
+        showFormMessage("Please enter a ward number between 1 and 99.", "error");
+        return;
+      }
+      if (isNaN(houseNumber) || houseNumber < 1) {
+        showFormMessage("Please enter your house number (1 or higher).", "error");
+        return;
+      }
+
+      // Check 3: both boxes must be ticked.
+      if (!document.getElementById("entrance-confirmed").checked) {
+        showFormMessage("Please confirm that the marker is at your house entrance.", "error");
+        return;
+      }
+      if (!document.getElementById("owner-confirmed").checked) {
+        showFormMessage("Please confirm that you are the owner or allowed to register this house.", "error");
+        return;
+      }
+
+      // Collect everything to send to the server.
+      var position = marker.getLatLng();
+      var data = {
+        locality: locality,
+        ward_number: ward,
+        house_number: houseNumber,
+        street_name: document.getElementById("street").value.trim(),
+        landmark: document.getElementById("landmark").value.trim(),
+        latitude: position.lat,
+        longitude: position.lng,
+        location_method: method,
+        entrance_confirmed: true,
+        owner_confirmed: true
+      };
+
+      submitButton.disabled = true;
+      showFormMessage("Saving... please wait.", "success");
+
+      // Send the data to Flask at the address /register.
+      fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+          if (result.success) {
+            showFormMessage("Your house was registered successfully.", "success");
+            document.getElementById("result-house-id").textContent = result.house_id;
+            document.getElementById("result-link").value = result.share_url;
+            resultBox.style.display = "block";
+            resultBox.scrollIntoView({ block: "start" });
+          } else {
+            showFormMessage(result.error, "error");
+          }
+        })
+        .catch(function () {
+          showFormMessage("Could not save your house. The server did not answer correctly. Please try again.", "error");
+        })
+        .finally(function () {
+          submitButton.disabled = false;
+        });
+    });
+
+    // The Copy Link button
+    document.getElementById("copy-button").addEventListener("click", function () {
+      var linkBox = document.getElementById("result-link");
+      var button = this;
+      linkBox.select();                      // select the link text
+      linkBox.setSelectionRange(0, 99999);   // helps on phones
+      var copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (error) {
+        copied = false;
+      }
+      button.textContent = copied ? "Copied!" : "Press Ctrl + C";
+      setTimeout(function () { button.textContent = "Copy Link"; }, 2000);
+    });
+  </script>
+</body>
+</html>

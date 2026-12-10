@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Home - GharMap Nepal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <h1>GharMap Nepal</h1>
+    <nav>
+      <a href="/home">Home</a>
+      <a href="/add-house">Add a house</a>
+            <a href="/profile">Profile</a>
+            <a href="/logout">Log out</a>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- Messages (for example after changing a link) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="message {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <!-- Profile -->
+    <div class="card">
+      <h2>My profile</h2>
+      <p><strong>{{ user.full_name }}</strong></p>
+      <p class="muted">Email: {{ user.email }}</p>
+      {% if user.phone %}
+        <p class="muted">Phone: {{ user.phone }}</p>
+      {% endif %}
+      <p class="muted">Member since: {{ user.created_at[:10] }}</p>
+            <p><a href="/profile">Edit profile or change password</a></p>
+    </div>
+
+    <!-- My houses -->
+    <h2>My houses ({{ houses|length }})</h2>
+    <p><a class="btn" href="/add-house">+ Add a house</a></p>
+
+    {% if houses %}
+      {% for house in houses %}
+        <div class="card">
+          <p class="house-id">{{ house.house_id }}</p>
+          <p>
+            {{ house.locality }}, ward {{ house.ward_number }}, house number {{ house.house_number }}
+                        {% if house.location_status == "confirmed" %}
+              <span class="badge badge-ok">✔ Location confirmed</span>
+            {% else %}
+              <span class="badge badge-wait">Location pending</span>
+            {% endif %}
+          </p>
+          {% if house.street_name %}
+            <p class="muted">Street: {{ house.street_name }}</p>
+          {% endif %}
+          {% if house.landmark %}
+            <p class="muted">Nearby landmark: {{ house.landmark }}</p>
+          {% endif %}
+
+          <label for="link-{{ loop.index }}">Private delivery link</label>
+          <div class="link-row">
+            <input type="text" id="link-{{ loop.index }}" readonly
+                   value="{{ base_url }}/d/{{ house.share_token }}">
+            <button type="button" class="btn btn-small" data-copy-target="link-{{ loop.index }}">Copy Link</button>
+            <a class="btn btn-secondary btn-small" href="/d/{{ house.share_token }}" target="_blank" rel="noopener">Open</a>
+          </div>
+
+                   <!-- QR code (only while the link is working) -->
+          {% if house.link_working %}
+            <div style="margin-top:12px;">
+              <img src="/qr/{{ house.id }}" alt="QR code for the private link of {{ house.house_id }}"
+                   width="170" height="170"
+                   style="background:#ffffff; padding:8px; border-radius:6px;">
+              <p class="muted">Scan with a phone camera to open the private link.</p>
+            </div>
+          {% endif %} <!-- Link status -->
+          <p>
+            Link status:
+            {% if not house.link_active %}
+              <strong>Stopped</strong> (nobody can open it)
+            {% elif not house.link_working %}
+              <strong>Expired</strong> on {{ house.link_expires_local }} (Nepal time)
+            {% elif house.link_expires_local %}
+              <strong>Active</strong> until {{ house.link_expires_local }} (Nepal time)
+            {% else %}
+              <strong>Active</strong> (no expiry date)
+            {% endif %}
+          </p>
+
+                    <!-- QR code (only while the link is working) -->
+          {% if house.link_working %}
+            <div style="margin-top:12px;">
+              <img src="/qr/{{ house.id }}" alt="QR code for the private link of {{ house.house_id }}"
+                   width="170" height="170"
+                   style="background:#ffffff; padding:8px; border-radius:6px;">
+              <p class="muted">Scan with a phone camera to open the private link.</p>
+            </div>
+          {% endif %}<!-- Change the link -->
+          <form method="post" action="/link-action" class="link-row">
+            <input type="hidden" name="house_row_id" value="{{ house.id }}">
+            <select name="action"
+                    style="flex:1; min-width:200px; padding:10px; font-size:16px; border:1px solid #9bb7d4; border-radius:6px; background:#ffffff;">
+              <option value="">Change the link...</option>
+              <option value="share_1day">Share for 1 day</option>
+              <option value="share_7days">Share for 7 days</option>
+              <option value="share_always">Share with no expiry</option>
+              <option value="stop">Stop sharing (turn the link off)</option>
+              <option value="new_link">Make a new link (the old link stops working)</option>
+            </select>
+            <button type="submit" class="btn btn-small">Apply</button>
+          </form>
+
+          <p class="muted">Only share this link with the person who needs to find your house.</p>
+          
+          <!-- NEW in File 21: delete this house -->
+          <form method="post" action="/delete-house"
+                onsubmit="return confirm('Delete house {{ house.house_id }}? This cannot be undone, and its private link will stop working.');"
+                style="margin-top:8px;">
+            <input type="hidden" name="house_row_id" value="{{ house.id }}">
+            <button type="submit" class="btn btn-secondary btn-small"
+                    style="color:#7f1d1d; border-color:#7f1d1d;">Delete this house</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="card">
+        <p>You have not registered a house yet. Press <strong>Add a house</strong> to start.</p>
+      </div>
+    {% endif %}
+  </main>
+
+  
+  <footer style="text-align:center; font-size:12px; color:#4a6580; padding:16px;">
+    Demo project by Rishant Jha, Model Multiple College (MMC)
+    &nbsp;|&nbsp; <a href="/privacy" style="color:#4a6580;">Privacy policy</a>
+  </footer>
+
+  <script>
+    // Make every "Copy Link" button copy the link next to it.
+    var copyButtons = document.querySelectorAll("[data-copy-target]");
+    copyButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        var box = document.getElementById(button.getAttribute("data-copy-target"));
+        box.select();
+        box.setSelectionRange(0, 99999);
+        var copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (error) {
+          copied = false;
+        }
+        button.textContent = copied ? "Copied!" : "Press Ctrl + C";
+        setTimeout(function () { button.textContent = "Copy Link"; }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>
