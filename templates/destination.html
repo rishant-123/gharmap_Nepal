@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Ask search engines not to list this private page -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>GharMap Destination</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+
+  <style>
+    #map { height: 380px; width: 100%; border: 2px solid #12304f; border-radius: 8px; }
+    .warning { background: #fff4e0; color: #7a4b00; border-radius: 6px; padding: 10px; margin-bottom: 12px; }
+    #map-note { display: none; margin-top: 12px; }
+    .coords-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .coords-row input { flex: 1; min-width: 200px; margin-top: 0; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>GharMap Nepal</h1>
+    <span>Delivery destination</span>
+  </header>
+
+  <main class="container">
+
+    <!-- House details -->
+    <div class="card">
+      <p class="muted">House ID</p>
+      <p class="house-id">{{ house.house_id }}</p>
+      <p>Locality: <strong>{{ house.locality }}</strong></p>
+      <p>Ward: <strong>{{ house.ward_number }}</strong></p>
+      {% if house.street_name %}
+        <p>Street: <strong>{{ house.street_name }}</strong></p>
+      {% endif %}
+      {% if house.landmark %}
+        <p>Nearby landmark: <strong>{{ house.landmark }}</strong></p>
+      {% endif %}
+    </div>
+
+    {% if house.location_status == "pending" %}
+      <div class="warning">The owner has not confirmed this location yet. It may not be exact.</div>
+    {% endif %}
+
+    <!-- Map -->
+    <div id="map" data-lat="{{ house.latitude }}" data-lng="{{ house.longitude }}"></div>
+    <div id="map-note" class="message error">
+      The map pictures could not load. This usually means there is no internet.
+      You can still use the coordinates below in an offline map app.
+    </div>
+
+    <!-- Buttons -->
+    <div class="card" style="margin-top:12px;">
+      <a class="btn btn-full" style="margin-top:0;"
+         href="https://www.google.com/maps/dir/?api=1&amp;destination={{ house.latitude }},{{ house.longitude }}&amp;travelmode=driving"
+         target="_blank" rel="noopener">Get Directions (Google Maps)</a>
+
+      <a class="btn btn-secondary btn-full"
+         href="geo:{{ house.latitude }},{{ house.longitude }}?q={{ house.latitude }},{{ house.longitude }}({{ house.house_id|urlencode }})">
+        Open in offline map app (Android)
+      </a>
+      <p class="muted">On an Android phone, the second button opens an installed map app such as OsmAnd or Organic Maps. These apps can work without internet if the map was downloaded earlier.</p>
+    </div>
+
+    <!-- Coordinates as plain text -->
+    <div class="card">
+      <label for="coords" style="margin-top:0;">Location (latitude, longitude)</label>
+      <div class="coords-row">
+        <input type="text" id="coords" readonly
+               value="{{ '%.6f'|format(house.latitude) }}, {{ '%.6f'|format(house.longitude) }}">
+        <button type="button" id="copy-coords" class="btn btn-small">Copy Coordinates</button>
+      </div>
+      <p class="muted">The blue marker on the map shows the house entrance. This is a private link, so please do not share it with others.</p>
+    </div>
+  </main>
+
+  <footer style="text-align:center; font-size:12px; color:#4a6580; padding:16px;">
+    Demo project by Rishant Jha, Model Multiple College (MMC)
+  </footer>
+
+  <script>
+    var note = document.getElementById("map-note");
+
+    // 1. Copy Coordinates button (works even without the map).
+    document.getElementById("copy-coords").addEventListener("click", function () {
+      var box = document.getElementById("coords");
+      var button = this;
+      box.select();
+      box.setSelectionRange(0, 99999);
+      var copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (error) {
+        copied = false;
+      }
+      button.textContent = copied ? "Copied!" : "Press Ctrl + C";
+      setTimeout(function () { button.textContent = "Copy Coordinates"; }, 2000);
+    });
+
+    // 2. The map. If the map code could not load, show a clear message.
+    if (typeof L === "undefined") {
+      note.style.display = "block";
+    } else {
+      var mapDiv = document.getElementById("map");
+      var lat = parseFloat(mapDiv.dataset.lat);
+      var lng = parseFloat(mapDiv.dataset.lng);
+
+      // The mouse wheel zooms only after you click on the map.
+      var map = L.map("map", { scrollWheelZoom: false }).setView([lat, lng], 18);
+
+            var streetMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      });
+
+      var satelliteMap = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 19,
+          maxNativeZoom: 18,
+          attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+        }
+      );
+
+      // Start with the normal map. The switch (top right) changes the view.
+      streetMap.addTo(map);
+      L.control.layers({ "Map": streetMap, "Satellite": satelliteMap }).addTo(map);
+
+      // If the map pictures cannot load, show the message once.
+      streetMap.on("tileerror", function () {
+        note.style.display = "block";
+      });
+
+      // The house marker. It cannot be moved on this page.
+      L.marker([lat, lng]).addTo(map);
+
+      map.on("click", function () { map.scrollWheelZoom.enable(); });
+      map.on("mouseout", function () { map.scrollWheelZoom.disable(); });
+    }
+  </script>
+</body>
+</html>

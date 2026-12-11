@@ -1,0 +1,6 @@
+secret_key.txt
+venv/
+_pycache_/
+.env
+GharMap-ready.Zip
+gharmap.db

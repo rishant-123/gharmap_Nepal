@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 80" width="64" height="80"
+     role="img" aria-label="GharMap Nepal logo">
+  <!-- Map pin -->
+  <path d="M32 3C16.5 3 4 15 4 30c0 19 28 47 28 47s28-28 28-47C60 15 47.5 3 32 3z"
+        fill="#eaf4fc" stroke="#7cc0f5" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Nepal flag in light colours, inside the pin -->
+  <g transform="translate(19 17) scale(0.26)">
+    <path d="M0 0 L64 58 L26 58 L100 122 L0 122 Z"
+          fill="#f0939f" stroke="#8fc1ee" stroke-width="9" stroke-linejoin="round"/>
+
+    <!-- Moon (upper pennant) -->
+    <circle cx="16" cy="44" r="10" fill="#ffffff"/>
+    <circle cx="16" cy="39" r="9" fill="#f0939f"/>
+    <circle cx="16" cy="36" r="3.2" fill="#ffffff"/>
+
+    <!-- Sun (lower pennant) -->
+    <circle cx="24" cy="93" r="9" fill="#ffffff"/>
+    <circle cx="24" cy="93" r="14.5" fill="none" stroke="#ffffff"
+            stroke-width="6" stroke-dasharray="4 3.35"/>
+  </g>
+</svg>
